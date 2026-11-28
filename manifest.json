@@ -1,0 +1,9 @@
+{
+  "name": "หน้าร้าน",
+  "short_name": "หน้าร้าน",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff6600",
+  "orientation": "portrait"
+}
