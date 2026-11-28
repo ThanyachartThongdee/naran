@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>หน้าร้าน AI MVP</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+    background:#f4f6f8;
+}
+
+h1{
+    color:#ff6600;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:10px;
+}
+
+input{
+    padding:10px;
+    margin:5px;
+}
+
+button{
+    padding:10px 15px;
+    margin:5px;
+    cursor:pointer;
+}
+
+#status{
+    font-size:18px;
+    color:green;
+    margin-top:10px;
+}
+
+.product{
+    padding:8px;
+    border-bottom:1px solid #eee;
+}
+
+</style>
+</head>
+<body>
+
+<h1>🏪 หน้าร้าน AI MVP</h1>
+
+<div class="card">
+
+<h3>เพิ่มสินค้า</h3>
+
+<input id="name" placeholder="ชื่อสินค้า">
+
+<input id="price" type="number" placeholder="ราคา">
+
+<input id="stock" type="number" placeholder="จำนวน">
+
+<button onclick="addProduct()">เพิ่มสินค้า</button>
+
+</div>
+
+<div class="card">
+
+<h3>ผู้ช่วยเสียง</h3>
+
+<button onclick="startVoice()">🎤 เริ่มฟังคำสั่ง</button>
+
+<div id="status">พร้อมทำงาน</div>
+
+</div>
+
+<div class="card">
+
+<h3>สินค้าในร้าน</h3>
+
+<div id="productList"></div>
+
+</div>
+
+<script>
+
+let products =
+JSON.parse(localStorage.getItem("products")) || [];
+
+let totalSales =
+Number(localStorage.getItem("totalSales")) || 0;
+
+function save(){
+
+localStorage.setItem(
+"products",
+JSON.stringify(products)
+);
+
+localStorage.setItem(
+"totalSales",
+totalSales
+);
+
+}
+
+function render(){
+
+let html="";
+
+products.forEach(p=>{
+
+html += `
+<div class="product">
+<b>${p.name}</b>
+<br>
+ราคา ${p.price} บาท
+<br>
+คงเหลือ ${p.stock}
+</div>
+`;
+
+});
+
+document.getElementById(
+"productList"
+).innerHTML = html;
+
+}
+
+function addProduct(){
+
+const name =
+document.getElementById("name").value;
+
+const price =
+Number(document.getElementById("price").value);
+
+const stock =
+Number(document.getElementById("stock").value);
+
+if(!name) return;
+
+products.push({
+name,
+price,
+stock
+});
+
+save();
+render();
+
+}
+
+function speak(text){
+
+const msg =
+new SpeechSynthesisUtterance(text);
+
+msg.lang = "th-TH";
+
+speechSynthesis.speak(msg);
+
+}
+
+function processCommand(text){
+
+text = text.toLowerCase();
+
+if(text.includes("สรุปวันนี้")){
+
+let msg =
+`ยอดขายวันนี้ ${totalSales} บาท`;
+
+document.getElementById("status").innerText =
+msg;
+
+speak(msg);
+
+return;
+}
+
+if(text.startsWith("ขาย")){
+
+let parts=text.split(" ");
+
+let itemName=parts[1];
+
+let qty=parseInt(parts[2]) || 1;
+
+let item=
+products.find(
+p=>p.name===itemName
+);
+
+if(item){
+
+item.stock -= qty;
+
+if(item.stock<0)
+item.stock=0;
+
+totalSales += item.price*qty;
+
+save();
+render();
+
+let msg=
+`ขาย ${itemName} จำนวน ${qty} ชิ้น เรียบร้อย`;
+
+document.getElementById("status").innerText =
+msg;
+
+speak(msg);
+
+}
+
+return;
+}
+
+if(text.startsWith("ราคา")){
+
+let parts=text.split(" ");
+
+let itemName=parts[1];
+
+let item=
+products.find(
+p=>p.name===itemName
+);
+
+if(item){
+
+let msg=
+`${itemName} ราคา ${item.price} บาท`;
+
+document.getElementById("status").innerText =
+msg;
+
+speak(msg);
+
+}
+
+return;
+}
+
+if(text.startsWith("เหลือ")){
+
+let parts=text.split(" ");
+
+let itemName=parts[1];
+
+let item=
+products.find(
+p=>p.name===itemName
+);
+
+if(item){
+
+let msg=
+`${itemName} เหลือ ${item.stock}`;
+
+document.getElementById("status").innerText =
+msg;
+
+speak(msg);
+
+}
+
+}
+
+}
+
+function startVoice(){
+
+const SpeechRecognition =
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
+
+if(!SpeechRecognition){
+
+alert("เบราว์เซอร์ไม่รองรับ");
+
+return;
+}
+
+let recog=
+new SpeechRecognition();
+
+recog.lang="th-TH";
+
+recog.start();
+
+document.getElementById("status").innerText =
+"กำลังฟัง...";
+
+recog.onresult=(e)=>{
+
+let text=
+e.results[0][0].transcript;
+
+document.getElementById("status").innerText=
+"ได้ยิน: "+text;
+
+processCommand(text);
+
+};
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
